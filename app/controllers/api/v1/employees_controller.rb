@@ -33,6 +33,34 @@ module Api
         }
       end
 
+      def create
+        employee = Employee.new(employee_params)
+
+        if employee.save
+          render json: {
+            data: employee_json(employee)
+          }, status: :created
+        else
+          render json: {
+            errors: employee.errors.full_messages
+          }, status: :unprocessable_entity
+        end
+      end
+
+      def update
+        employee = Employee.find(params[:id])
+
+        if employee.update(employee_params)
+          render json: {
+            data: employee_json(employee)
+          }, status: :ok
+        else
+          render json: {
+            errors: employee.errors.full_messages
+          }, status: :unprocessable_entity
+        end
+      end
+
       private
 
       def apply_search(employees)
@@ -75,6 +103,19 @@ module Api
           joining_date: employee.joining_date,
           active: employee.active
         }
+      end
+
+      def employee_params
+        params.require(:employee).permit(
+          :employee_code,
+          :first_name,
+          :last_name,
+          :email,
+          :department_id,
+          :country_id,
+          :joining_date,
+          :active
+        )
       end
     end
   end
