@@ -3,6 +3,10 @@ module Api
     class EmployeesController < ApplicationController
       DEFAULT_PER_PAGE = 20
       MAX_PER_PAGE = 100
+      
+      rescue_from ActiveRecord::RecordNotFound do
+        render json: { error: "Employee not found" }, status: :not_found
+      end
 
       def index
         employees = Employee.includes(:department, :country)
@@ -45,6 +49,27 @@ module Api
             errors: employee.errors.full_messages
           }, status: :unprocessable_entity
         end
+      end
+
+      def show
+        employee = Employee.includes(:department, :country, :salary_records)
+                          .find(params[:id])
+
+        render json: {
+          data: employee_json(employee).merge(
+            salary_history: employee.salary_records
+                                    .order(effective_from: :desc)
+                                    .map do |record|
+              {
+                id: record.id,
+                annual_salary: record.annual_salary,
+                currency: record.currency,
+                effective_from: record.effective_from,
+                effective_to: record.effective_to
+              }
+            end
+          )
+        }
       end
 
       def update
