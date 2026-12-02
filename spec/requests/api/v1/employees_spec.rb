@@ -6,7 +6,7 @@ RSpec.describe "API V1 Employees", type: :request do
     it "returns a list of employees" do
       create_list(:employee, 3)
 
-      get "/api/v1/employees"
+      get "/api/v1/employees", headers: auth_headers
 
       expect(response).to have_http_status(:ok)
 
@@ -17,7 +17,9 @@ RSpec.describe "API V1 Employees", type: :request do
     it "supports pagination" do
       create_list(:employee, 25)
 
-      get "/api/v1/employees", params: { page: 1, per_page: 10 }
+      get "/api/v1/employees",
+          params: { page: 1, per_page: 10 },
+          headers: auth_headers
 
       json = JSON.parse(response.body)
 
@@ -37,7 +39,9 @@ RSpec.describe "API V1 Employees", type: :request do
         email: "ravi.search@example.com"
       )
 
-      get "/api/v1/employees", params: { q: "EMP-SEARCH" }
+      get "/api/v1/employees",
+          params: { q: "EMP-SEARCH" },
+          headers: auth_headers
 
       json = JSON.parse(response.body)
 
@@ -50,7 +54,9 @@ RSpec.describe "API V1 Employees", type: :request do
       create(:employee, department: department)
       create(:employee)
 
-      get "/api/v1/employees", params: { department_id: department.id }
+      get "/api/v1/employees",
+          params: { department_id: department.id },
+          headers: auth_headers
 
       json = JSON.parse(response.body)
 
@@ -63,7 +69,9 @@ RSpec.describe "API V1 Employees", type: :request do
       create(:employee, country: country)
       create(:employee)
 
-      get "/api/v1/employees", params: { country_id: country.id }
+      get "/api/v1/employees",
+          params: { country_id: country.id },
+          headers: auth_headers
 
       json = JSON.parse(response.body)
 
@@ -75,7 +83,9 @@ RSpec.describe "API V1 Employees", type: :request do
       create(:employee, active: true)
       create(:employee, active: false)
 
-      get "/api/v1/employees", params: { active: false }
+      get "/api/v1/employees",
+          params: { active: false },
+          headers: auth_headers
 
       json = JSON.parse(response.body)
 
@@ -86,7 +96,9 @@ RSpec.describe "API V1 Employees", type: :request do
     it "does not allow more than 100 employees per page" do
       create_list(:employee, 2)
 
-      get "/api/v1/employees", params: { per_page: 500 }
+      get "/api/v1/employees",
+          params: { per_page: 500 },
+          headers: auth_headers
 
       json = JSON.parse(response.body)
 
@@ -114,7 +126,9 @@ RSpec.describe "API V1 Employees", type: :request do
 
     it "creates an employee with valid attributes" do
       expect {
-        post "/api/v1/employees", params: { employee: valid_params }
+        post "/api/v1/employees",
+             params: { employee: valid_params },
+             headers: auth_headers
       }.to change(Employee, :count).by(1)
 
       expect(response).to have_http_status(:created)
@@ -127,7 +141,9 @@ RSpec.describe "API V1 Employees", type: :request do
       invalid_params = valid_params.merge(email: "invalid-email")
 
       expect {
-        post "/api/v1/employees", params: { employee: invalid_params }
+        post "/api/v1/employees",
+             params: { employee: invalid_params },
+             headers: auth_headers
       }.not_to change(Employee, :count)
 
       expect(response).to have_http_status(:unprocessable_entity)
@@ -139,7 +155,8 @@ RSpec.describe "API V1 Employees", type: :request do
 
     it "updates employee attributes" do
       patch "/api/v1/employees/#{employee.id}",
-            params: { employee: { first_name: "Updated Name" } }
+            params: { employee: { first_name: "Updated Name" } },
+            headers: auth_headers
 
       expect(response).to have_http_status(:ok)
       expect(employee.reload.first_name).to eq("Updated Name")
@@ -147,7 +164,8 @@ RSpec.describe "API V1 Employees", type: :request do
 
     it "returns validation errors for invalid attributes" do
       patch "/api/v1/employees/#{employee.id}",
-            params: { employee: { email: "invalid-email" } }
+            params: { employee: { email: "invalid-email" } },
+            headers: auth_headers
 
       expect(response).to have_http_status(:unprocessable_entity)
     end
@@ -172,7 +190,7 @@ RSpec.describe "API V1 Employees", type: :request do
         effective_from: 1.month.ago.to_date
       )
 
-      get "/api/v1/employees/#{employee.id}"
+      get "/api/v1/employees/#{employee.id}", headers: auth_headers
 
       expect(response).to have_http_status(:ok)
 
@@ -185,7 +203,7 @@ RSpec.describe "API V1 Employees", type: :request do
     end
 
     it "returns not found for an unknown employee" do
-      get "/api/v1/employees/999999"
+      get "/api/v1/employees/999999", headers: auth_headers
 
       expect(response).to have_http_status(:not_found)
     end
@@ -207,13 +225,14 @@ RSpec.describe "API V1 Employees", type: :request do
     it "creates a new salary record and closes the previous one" do
       expect {
         post "/api/v1/employees/#{employee.id}/salary",
-            params: {
-              salary: {
-                annual_salary: 120_000,
-                currency: "INR",
-                effective_from: Date.current
-              }
-            }
+             params: {
+               salary: {
+                 annual_salary: 120_000,
+                 currency: "INR",
+                 effective_from: Date.current
+               }
+             },
+             headers: auth_headers
       }.to change(SalaryRecord, :count).by(1)
 
       expect(response).to have_http_status(:created)
@@ -229,13 +248,14 @@ RSpec.describe "API V1 Employees", type: :request do
     it "rejects an invalid salary" do
       expect {
         post "/api/v1/employees/#{employee.id}/salary",
-            params: {
-              salary: {
-                annual_salary: -100,
-                currency: "INR",
-                effective_from: Date.current
-              }
-            }
+             params: {
+               salary: {
+                 annual_salary: -100,
+                 currency: "INR",
+                 effective_from: Date.current
+               }
+             },
+             headers: auth_headers
       }.not_to change(SalaryRecord, :count)
 
       expect(response).to have_http_status(:unprocessable_entity)

@@ -29,6 +29,8 @@ RSpec.configure do |config|
   # FactoryBot shorthand
   config.include FactoryBot::Syntax::Methods
 
+  config.include RequestAuthentication, type: :request
+
   # Use transactional fixtures
   config.use_transactional_fixtures = true
 
