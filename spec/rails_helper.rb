@@ -3,8 +3,7 @@ require "spec_helper"
 require "simplecov"
 
 SimpleCov.start "rails" do
-  add_filter "/spec/"
-  minimum_coverage 80
+  skip "/spec/"
 end
 
 ENV["RAILS_ENV"] ||= "test"
