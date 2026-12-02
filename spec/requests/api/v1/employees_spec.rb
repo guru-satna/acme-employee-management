@@ -152,4 +152,42 @@ RSpec.describe "API V1 Employees", type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
     end
   end
+
+  describe "GET /api/v1/employees/:id" do
+    let(:employee) { create(:employee) }
+
+    it "returns employee details with salary history" do
+      create(
+        :salary_record,
+        employee: employee,
+        annual_salary: 100_000,
+        effective_from: 1.year.ago.to_date,
+        effective_to: 1.month.ago.to_date
+      )
+
+      create(
+        :salary_record,
+        employee: employee,
+        annual_salary: 120_000,
+        effective_from: 1.month.ago.to_date
+      )
+
+      get "/api/v1/employees/#{employee.id}"
+
+      expect(response).to have_http_status(:ok)
+
+      json = JSON.parse(response.body)
+
+      expect(json["data"]["id"]).to eq(employee.id)
+      expect(json["data"]["employee_code"]).to eq(employee.employee_code)
+      expect(json["data"]["salary_history"].size).to eq(2)
+      expect(json["data"]["salary_history"].first["annual_salary"]).to eq("120000.0")
+    end
+
+    it "returns not found for an unknown employee" do
+      get "/api/v1/employees/999999"
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
 end
