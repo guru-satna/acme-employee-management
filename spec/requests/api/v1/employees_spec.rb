@@ -190,4 +190,55 @@ RSpec.describe "API V1 Employees", type: :request do
       expect(response).to have_http_status(:not_found)
     end
   end
+
+  describe "POST /api/v1/employees/:id/salary" do
+    let(:employee) { create(:employee) }
+
+    before do
+      create(
+        :salary_record,
+        employee: employee,
+        annual_salary: 100_000,
+        currency: "INR",
+        effective_from: 1.year.ago.to_date
+      )
+    end
+
+    it "creates a new salary record and closes the previous one" do
+      expect {
+        post "/api/v1/employees/#{employee.id}/salary",
+            params: {
+              salary: {
+                annual_salary: 120_000,
+                currency: "INR",
+                effective_from: Date.current
+              }
+            }
+      }.to change(SalaryRecord, :count).by(1)
+
+      expect(response).to have_http_status(:created)
+
+      previous_record = employee.salary_records.order(:effective_from).first
+      current_record = employee.salary_records.order(:effective_from).last
+
+      expect(previous_record.reload.effective_to).to eq(Date.current)
+      expect(current_record.annual_salary).to eq(120_000)
+      expect(current_record.effective_to).to be_nil
+    end
+
+    it "rejects an invalid salary" do
+      expect {
+        post "/api/v1/employees/#{employee.id}/salary",
+            params: {
+              salary: {
+                annual_salary: -100,
+                currency: "INR",
+                effective_from: Date.current
+              }
+            }
+      }.not_to change(SalaryRecord, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
 end
