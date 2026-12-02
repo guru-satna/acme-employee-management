@@ -3,7 +3,7 @@ module Api
     class EmployeesController < ApplicationController
       DEFAULT_PER_PAGE = 20
       MAX_PER_PAGE = 100
-      
+
       rescue_from ActiveRecord::RecordNotFound do
         render json: { error: "Employee not found" }, status: :not_found
       end
@@ -86,6 +86,54 @@ module Api
         end
       end
 
+      def salary
+          employee = Employee.find(params[:id])
+
+          salary_record = nil
+
+          ActiveRecord::Base.transaction do
+            current_record = employee.salary_records
+                                    .where(effective_to: nil)
+                                    .lock
+                                    .first
+
+            effective_from = Date.parse(salary_params[:effective_from].to_s)
+
+            if current_record && effective_from <= current_record.effective_from
+              raise ActiveRecord::Rollback
+            end
+
+            current_record&.update!(
+              effective_to: effective_from
+            )
+
+            salary_record = employee.salary_records.create!(
+              annual_salary: salary_params[:annual_salary],
+              currency: salary_params[:currency],
+              effective_from: effective_from
+            )
+          end
+
+          unless salary_record
+            return render json: {
+              errors: ["Effective date must be after the current salary's start date"]
+            }, status: :unprocessable_entity
+          end
+
+          render json: {
+            data: {
+              id: salary_record.id,
+              annual_salary: salary_record.annual_salary,
+              currency: salary_record.currency,
+              effective_from: salary_record.effective_from,
+              effective_to: salary_record.effective_to
+            }
+          }, status: :created
+      rescue ActiveRecord::RecordInvalid => e
+        render json: { errors: e.record.errors.full_messages },
+              status: :unprocessable_entity
+      end
+
       private
 
       def apply_search(employees)
@@ -140,6 +188,14 @@ module Api
           :country_id,
           :joining_date,
           :active
+        )
+      end
+
+      def salary_params
+        params.require(:salary).permit(
+          :annual_salary,
+          :currency,
+          :effective_from
         )
       end
     end
