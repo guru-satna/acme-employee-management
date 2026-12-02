@@ -94,4 +94,62 @@ RSpec.describe "API V1 Employees", type: :request do
       expect(json["meta"]["per_page"]).to eq(100)
     end
   end
+
+  describe "POST /api/v1/employees" do
+    let(:department) { create(:department) }
+    let(:country) { create(:country) }
+
+    let(:valid_params) do
+      {
+        employee_code: "EMP1001",
+        first_name: "Rahul",
+        last_name: "Sharma",
+        email: "rahul@example.com",
+        department_id: department.id,
+        country_id: country.id,
+        joining_date: Date.current,
+        active: true
+      }
+    end
+
+    it "creates an employee with valid attributes" do
+      expect {
+        post "/api/v1/employees", params: { employee: valid_params }
+      }.to change(Employee, :count).by(1)
+
+      expect(response).to have_http_status(:created)
+
+      json = JSON.parse(response.body)
+      expect(json["data"]["employee_code"]).to eq("EMP1001")
+    end
+
+    it "returns validation errors for invalid attributes" do
+      invalid_params = valid_params.merge(email: "invalid-email")
+
+      expect {
+        post "/api/v1/employees", params: { employee: invalid_params }
+      }.not_to change(Employee, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
+
+  describe "PATCH /api/v1/employees/:id" do
+    let(:employee) { create(:employee) }
+
+    it "updates employee attributes" do
+      patch "/api/v1/employees/#{employee.id}",
+            params: { employee: { first_name: "Updated Name" } }
+
+      expect(response).to have_http_status(:ok)
+      expect(employee.reload.first_name).to eq("Updated Name")
+    end
+
+    it "returns validation errors for invalid attributes" do
+      patch "/api/v1/employees/#{employee.id}",
+            params: { employee: { email: "invalid-email" } }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
 end
