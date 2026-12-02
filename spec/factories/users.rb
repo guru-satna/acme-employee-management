@@ -1,7 +1,8 @@
 FactoryBot.define do
   factory :user do
-    email { "MyString" }
-    password_digest { "MyString" }
-    role { "MyString" }
+    sequence(:email) { |n| "hr#{n}@payscope.com" }
+    password { "Password123!" }
+    password_confirmation { "Password123!" }
+    role { "hr_manager" }
   end
 end
