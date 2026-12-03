@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import "./Employees.css";
+import EmployeeDetails from "./EmployeeDetails";
 
 const emptyForm = {
   employee_code: "",
@@ -27,6 +28,7 @@ function Employees({ onBack }) {
   const [showForm, setShowForm] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
 
   const loadEmployees = useCallback(async (currentPage, filters) => {
     const params = new URLSearchParams({
@@ -205,6 +207,15 @@ function Employees({ onBack }) {
   }
 
   const totalPages = pagination.total_pages || pagination.totalPages || 1;
+
+  if (selectedEmployeeId) {
+    return (
+      <EmployeeDetails
+        employeeId={selectedEmployeeId}
+        onBack={() => setSelectedEmployeeId(null)}
+      />
+    );
+  }
 
   if (loading) {
     return <p className="dashboard-loading">Loading employees...</p>;
@@ -436,6 +447,13 @@ function Employees({ onBack }) {
                     </span>
                   </td>
                   <td>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmployeeId(employee.id)}
+                    >
+                      View
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => openEditForm(employee)}

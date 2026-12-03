@@ -1,0 +1,58 @@
+.employee-details-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.employee-detail-card,
+.salary-history-section,
+.salary-update-section {
+  margin: 24px 0;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.employee-detail-card h2,
+.salary-history-section h2,
+.salary-update-section h2 {
+  margin-top: 0;
+}
+
+.employee-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+
+.employee-detail-grid p {
+  margin: 4px 0;
+}
+
+.salary-update-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+
+.salary-update-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.salary-update-form input,
+.salary-update-form select {
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+  .employee-detail-grid,
+  .salary-update-form {
+    grid-template-columns: 1fr;
+  }
+}
