@@ -7,11 +7,11 @@ describe("ACME Dashboard", () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem("auth_token", "test-token");
-    global.fetch = vi.fn();
+    globalThis.fetch = vi.fn();
   });
 
   it("displays employee statistics and salary summary", async () => {
-    global.fetch.mockResolvedValue({
+    globalThis.fetch.mockResolvedValue({
       ok: true,
       json: async () => ({
         data: {
@@ -51,7 +51,7 @@ describe("ACME Dashboard", () => {
     expect(screen.getByText("INR")).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith(
+      expect(globalThis.fetch).toHaveBeenCalledWith(
         "/api/v1/dashboard",
         expect.objectContaining({
           headers: {
