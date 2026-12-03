@@ -1,0 +1,63 @@
+
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import Employees from "./Employees";
+
+describe("ACME Employee Management", () => {
+  beforeEach(() => {
+    localStorage.setItem("auth_token", "test-token");
+    globalThis.fetch = vi.fn();
+  });
+
+  it("displays employees returned by the API", async () => {
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: [
+          {
+            id: 1,
+            employee_code: "EMP00001",
+            first_name: "John",
+            last_name: "Doe",
+            email: "john@acme.com",
+            active: true,
+            department: { name: "Engineering" },
+            country: { name: "India" },
+          },
+        ],
+        meta: { page: 1, total_pages: 1, total_count: 1 },
+      }),
+    });
+
+    render(<Employees />);
+
+    expect(await screen.findByText("John Doe")).toBeInTheDocument();
+    expect(screen.getByText("EMP00001")).toBeInTheDocument();
+    expect(screen.getByText("Engineering")).toBeInTheDocument();
+  });
+
+  it("searches employees by keyword", async () => {
+    const user = userEvent.setup();
+
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: [],
+        meta: { page: 1, total_pages: 1, total_count: 0 },
+      }),
+    });
+
+    render(<Employees />);
+
+    await user.type(screen.getByLabelText(/search employees/i), "John");
+    await user.click(screen.getByRole("button", { name: /search/i }));
+
+    await waitFor(() => {
+      expect(globalThis.fetch).toHaveBeenLastCalledWith(
+        expect.stringContaining("search=John"),
+        expect.any(Object)
+      );
+    });
+  });
+});
