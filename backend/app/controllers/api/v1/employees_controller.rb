@@ -1,6 +1,7 @@
 module Api
   module V1
     class EmployeesController < ApplicationController
+      include Authentication
       DEFAULT_PER_PAGE = 20
       MAX_PER_PAGE = 100
 
