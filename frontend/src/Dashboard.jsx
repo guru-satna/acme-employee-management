@@ -57,15 +57,12 @@ function Dashboard({ onLogout }) {
           <p>Employee and salary overview</p>
         </div>
 
-        <div>
+        <div className="header-actions">
           <button onClick={() => setShowEmployees(true)}>
             Manage Employees
           </button>
 
-          <button
-            className="logout-button"
-            onClick={onLogout}
-          >
+          <button className="logout-button" onClick={onLogout}>
             Logout
           </button>
         </div>

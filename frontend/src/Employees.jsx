@@ -2,6 +2,17 @@
 import { useCallback, useEffect, useState } from "react";
 import "./Employees.css";
 
+const emptyForm = {
+  employee_code: "",
+  first_name: "",
+  last_name: "",
+  email: "",
+  department_id: "",
+  country_id: "",
+  joining_date: "",
+  active: true,
+};
+
 function Employees({ onBack }) {
   const [employees, setEmployees] = useState([]);
   const [search, setSearch] = useState("");
@@ -11,7 +22,11 @@ function Employees({ onBack }) {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({});
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState(null);
+  const [form, setForm] = useState(emptyForm);
 
   const loadEmployees = useCallback(async (currentPage, filters) => {
     const params = new URLSearchParams({
@@ -35,12 +50,9 @@ function Employees({ onBack }) {
         },
       });
 
-      if (!response.ok) {
-        throw new Error("Unable to load employees");
-      }
+      if (!response.ok) throw new Error("Unable to load employees");
 
       const result = await response.json();
-
       setEmployees(result.data || result.employees || []);
       setPagination(result.meta || result.pagination || {});
       setError("");
@@ -51,7 +63,6 @@ function Employees({ onBack }) {
     }
   }, []);
 
-  
   useEffect(() => {
     const controller = new AbortController();
 
@@ -62,10 +73,7 @@ function Employees({ onBack }) {
       signal: controller.signal,
     })
       .then((response) => {
-        if (!response.ok) {
-          throw new Error("Unable to load employees");
-        }
-
+        if (!response.ok) throw new Error("Unable to load employees");
         return response.json();
       })
       .then((result) => {
@@ -74,23 +82,17 @@ function Employees({ onBack }) {
         setError("");
       })
       .catch((err) => {
-        if (err.name !== "AbortError") {
-          setError(err.message);
-        }
+        if (err.name !== "AbortError") setError(err.message);
       })
       .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => controller.abort();
   }, []);
 
-
   function handleSearch(event) {
     event.preventDefault();
-
     setPage(1);
     setLoading(true);
 
@@ -114,67 +116,290 @@ function Employees({ onBack }) {
     });
   }
 
+  function openCreateForm() {
+    setEditingEmployee(null);
+    setForm(emptyForm);
+    setError("");
+    setShowForm(true);
+  }
+
+  function openEditForm(employee) {
+    setEditingEmployee(employee);
+    setForm({
+      employee_code: employee.employee_code || "",
+      first_name: employee.first_name || "",
+      last_name: employee.last_name || "",
+      email: employee.email || "",
+      department_id: String(
+        employee.department_id || employee.department?.id || "",
+      ),
+      country_id: String(employee.country_id || employee.country?.id || ""),
+      joining_date: employee.joining_date || "",
+      active: employee.active ?? true,
+    });
+    setError("");
+    setShowForm(true);
+  }
+
+  function handleFormChange(event) {
+    const { name, value, type, checked } = event.target;
+
+    setForm((current) => ({
+      ...current,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  }
+
+  async function handleSaveEmployee(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+
+    const isEditing = Boolean(editingEmployee);
+    const url = isEditing
+      ? `/api/v1/employees/${editingEmployee.id}`
+      : "/api/v1/employees";
+
+    try {
+      const response = await fetch(url, {
+        method: isEditing ? "PATCH" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+        body: JSON.stringify({
+          ...form,
+          department_id: Number(form.department_id),
+          country_id: Number(form.country_id),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Unable to save employee. Please check the details.",
+        );
+      }
+
+      const savedEmployee = result.data || result.employee || result;
+
+      if (isEditing) {
+        setEmployees((current) =>
+          current.map((employee) =>
+            employee.id === editingEmployee.id ? savedEmployee : employee,
+          ),
+        );
+      } else {
+        setEmployees((current) => [savedEmployee, ...current]);
+      }
+
+      setShowForm(false);
+      setEditingEmployee(null);
+      setForm(emptyForm);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const totalPages = pagination.total_pages || pagination.totalPages || 1;
+
+  if (loading) {
+    return <p className="dashboard-loading">Loading employees...</p>;
+  }
+
   return (
     <main className="employees-page">
       <header className="employees-header">
         <div>
-          <h1>Employees</h1>
-          <p>Manage your organization's employees</p>
+          <h1>Employee Management</h1>
+          <p>Manage employee information and records</p>
         </div>
 
-        {onBack && (
-          <button className="back-button" onClick={onBack}>
-            Back to Dashboard
+        <div className="employee-header-actions">
+          {onBack && (
+            <button type="button" onClick={onBack}>
+              Back to Dashboard
+            </button>
+          )}
+
+          <button type="button" onClick={openCreateForm}>
+            Add Employee
           </button>
-        )}
+        </div>
       </header>
 
-      <form className="employee-filters" onSubmit={handleSearch}>
-        <input
-          aria-label="Search employees"
-          placeholder="Search name, email or employee code"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+      {error && <p className="error-message" role="alert">{error}</p>}
 
+      {showForm && (
+        <section className="employee-form-section">
+          <h2>{editingEmployee ? "Edit Employee" : "Add New Employee"}</h2>
+
+          <form onSubmit={handleSaveEmployee} className="employee-form">
+            <div className="employee-form-grid">
+              <div className="form-group">
+                <label htmlFor="employee_code">Employee Code</label>
+                <input
+                  id="employee_code"
+                  name="employee_code"
+                  value={form.employee_code}
+                  onChange={handleFormChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="first_name">First Name</label>
+                <input
+                  id="first_name"
+                  name="first_name"
+                  value={form.first_name}
+                  onChange={handleFormChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="last_name">Last Name</label>
+                <input
+                  id="last_name"
+                  name="last_name"
+                  value={form.last_name}
+                  onChange={handleFormChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="email">Email</label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  value={form.email}
+                  onChange={handleFormChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="department_id">Department ID</label>
+                <input
+                  id="department_id"
+                  name="department_id"
+                  type="number"
+                  min="1"
+                  value={form.department_id}
+                  onChange={handleFormChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="country_id">Country ID</label>
+                <input
+                  id="country_id"
+                  name="country_id"
+                  type="number"
+                  min="1"
+                  value={form.country_id}
+                  onChange={handleFormChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="joining_date">Joining Date</label>
+                <input
+                  id="joining_date"
+                  name="joining_date"
+                  type="date"
+                  value={form.joining_date}
+                  onChange={handleFormChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group employee-active-field">
+                <label htmlFor="active">Active Employee</label>
+                <input
+                  id="active"
+                  name="active"
+                  type="checkbox"
+                  checked={form.active}
+                  onChange={handleFormChange}
+                />
+              </div>
+            </div>
+
+            <div className="employee-form-actions">
+              <button type="submit" disabled={saving}>
+                {saving ? "Saving..." : "Save Employee"}
+              </button>
+
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setShowForm(false)}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      <form className="employee-filters" onSubmit={handleSearch}>
+        <div className="form-group">
+          <label htmlFor="employee-search">Search Employees</label>
+          <input
+            id="employee-search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by name, code or email"
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="active-filter">Status</label>
+          <select
+            id="active-filter"
+            value={active}
+            onChange={(event) => setActive(event.target.value)}
+          >
+            <option value="">All</option>
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </select>
+        </div>
+
+        <div className="form-group">
+        <label htmlFor="department-filter">Filter by Department ID</label>
         <input
-          aria-label="Department ID"
+          id="department-filter"
           type="number"
-          min="1"
-          placeholder="Department ID"
           value={departmentId}
           onChange={(event) => setDepartmentId(event.target.value)}
         />
+      </div>
 
+      <div className="form-group">
+        <label htmlFor="country-filter">Filter by Country ID</label>
         <input
-          aria-label="Country ID"
+          id="country-filter"
           type="number"
-          min="1"
-          placeholder="Country ID"
           value={countryId}
           onChange={(event) => setCountryId(event.target.value)}
         />
-
-        <select
-          aria-label="Employee status"
-          value={active}
-          onChange={(event) => setActive(event.target.value)}
-        >
-          <option value="">All statuses</option>
-          <option value="true">Active</option>
-          <option value="false">Inactive</option>
-        </select>
+      </div>
 
         <button type="submit">Search</button>
       </form>
 
-      {error && (
-        <p role="alert" className="employee-error">
-          {error}
-        </p>
-      )}
-
-      <div className="employee-table-wrapper">
+      <div className="table-wrapper">
         <table>
           <thead>
             <tr>
@@ -184,40 +409,39 @@ function Employees({ onBack }) {
               <th>Department</th>
               <th>Country</th>
               <th>Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
 
           <tbody>
-            {loading ? (
+            {employees.length === 0 ? (
               <tr>
-                <td colSpan="6">Loading employees...</td>
-              </tr>
-            ) : employees.length === 0 ? (
-              <tr>
-                <td colSpan="6">No employees found</td>
+                <td colSpan="7">No employees found.</td>
               </tr>
             ) : (
               employees.map((employee) => (
                 <tr key={employee.id}>
                   <td>{employee.employee_code}</td>
-                  <td>
-                    {employee.first_name} {employee.last_name}
-                  </td>
+                  <td>{employee.first_name} {employee.last_name}</td>
                   <td>{employee.email}</td>
                   <td>
-                    {employee.department?.name || employee.department_name}
+                    {employee.department?.name || employee.department_name || "-"}
                   </td>
                   <td>
-                    {employee.country?.name || employee.country_name}
+                    {employee.country?.name || employee.country_name || "-"}
                   </td>
                   <td>
-                    <span
-                      className={
-                        employee.active ? "status-active" : "status-inactive"
-                      }
-                    >
+                    <span className={employee.active ? "status-active" : "status-inactive"}>
                       {employee.active ? "Active" : "Inactive"}
                     </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(employee)}
+                    >
+                      Edit
+                    </button>
                   </td>
                 </tr>
               ))
@@ -228,27 +452,19 @@ function Employees({ onBack }) {
 
       <div className="pagination">
         <button
-          disabled={page <= 1 || loading}
+          type="button"
           onClick={() => changePage(page - 1)}
+          disabled={page <= 1}
         >
           Previous
         </button>
 
-        <span>
-          Page {page}
-          {pagination.total_pages
-            ? ` of ${pagination.total_pages}`
-            : ""}
-        </span>
+        <span>Page {page} of {totalPages}</span>
 
         <button
-          disabled={
-            loading ||
-            (pagination.total_pages
-              ? page >= pagination.total_pages
-              : employees.length < 10)
-          }
+          type="button"
           onClick={() => changePage(page + 1)}
+          disabled={page >= totalPages}
         >
           Next
         </button>

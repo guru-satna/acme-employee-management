@@ -50,13 +50,19 @@ describe("ACME Employee Management", () => {
 
     render(<Employees />);
 
-    await user.type(screen.getByLabelText(/search employees/i), "John");
-    await user.click(screen.getByRole("button", { name: /search/i }));
+    // Wait until the initial employee loading finishes
+    const searchInput = await screen.findByPlaceholderText(
+      "Search by name, code or email",
+    );
+
+    await user.type(searchInput, "John");
+
+    await user.click(screen.getByRole("button", { name: /^search$/i }));
 
     await waitFor(() => {
       expect(globalThis.fetch).toHaveBeenLastCalledWith(
         expect.stringContaining("search=John"),
-        expect.any(Object)
+        expect.any(Object),
       );
     });
   });
@@ -89,13 +95,13 @@ describe("ACME Employee Management", () => {
 
   await user.click(await screen.findByRole("button", { name: /add employee/i }));
 
-  await user.type(screen.getByLabelText(/employee code/i), "EMP00002");
-  await user.type(screen.getByLabelText(/first name/i), "Jane");
-  await user.type(screen.getByLabelText(/last name/i), "Smith");
-  await user.type(screen.getByLabelText(/email/i), "jane@acme.com");
-  await user.type(screen.getByLabelText(/department id/i), "1");
-  await user.type(screen.getByLabelText(/country id/i), "1");
-  await user.type(screen.getByLabelText(/joining date/i), "2026-12-01");
+  await user.type(screen.getByLabelText("Employee Code"), "EMP00002");
+  await user.type(screen.getByLabelText("First Name"), "Jane");
+  await user.type(screen.getByLabelText("Last Name"), "Smith");
+  await user.type(screen.getByLabelText("Email"), "jane@acme.com");
+  await user.type(screen.getByLabelText("Department ID"), "1");
+  await user.type(screen.getByLabelText("Country ID"), "1");
+  await user.type(screen.getByLabelText("Joining Date"), "2026-12-01");
 
   await user.click(screen.getByRole("button", { name: /save employee/i }));
 
@@ -120,8 +126,8 @@ describe("ACME Employee Management", () => {
     first_name: "Jane",
     last_name: "Smith",
     email: "jane@acme.com",
-    department_id: "1",
-    country_id: "1",
+    department_id: 1,
+    country_id: 1,
     joining_date: "2026-12-01",
   });
 });
