@@ -130,9 +130,11 @@ describe("ACME Employee Details and Salary Management", () => {
     )?.[1];
 
     expect(JSON.parse(requestOptions.body)).toMatchObject({
-      annual_salary: "1500000",
-      currency: "INR",
-      effective_from: "2026-12-03",
+      salary: {
+        annual_salary: "1500000",
+        currency: "INR",
+        effective_from: "2026-12-03",
+      },
     });
   });
 });

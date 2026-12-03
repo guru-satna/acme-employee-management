@@ -123,3 +123,16 @@ button:disabled {
   padding: 60px;
   text-align: center;
 }
+input,
+select,
+textarea {
+  color: #111827 !important;
+  background-color: #ffffff !important;
+  caret-color: #111827;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #6b7280;
+  opacity: 1;
+}

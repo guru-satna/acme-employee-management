@@ -163,3 +163,17 @@
     grid-template-columns: 1fr;
   }
 }
+.employee-form input,
+.employee-filters input,
+.employee-form select,
+.employee-filters select {
+  color: #111827 !important;
+  background: #fff !important;
+  caret-color: #111827;
+}
+
+.employee-form input::placeholder,
+.employee-filters input::placeholder {
+  color: #6b7280 !important;
+  opacity: 1;
+}

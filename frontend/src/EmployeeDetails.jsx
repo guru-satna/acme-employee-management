@@ -74,9 +74,11 @@ function EmployeeDetails({ employeeId, onBack }) {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          annual_salary: form.annual_salary,
-          currency: form.currency,
-          effective_from: form.effective_from,
+          salary: {
+            annual_salary: form.annual_salary,
+            currency: form.currency,
+            effective_from: form.effective_from,
+          },
         }),
       });
 
@@ -98,7 +100,11 @@ function EmployeeDetails({ employeeId, onBack }) {
   if (error && !employee) return <p className="error-message">{error}</p>;
   if (!employee) return null;
 
-  const salaryRecords = employee.salary_records || employee.salaries || [];
+  const salaryRecords =
+    employee.salary_history ||
+    employee.salary_records ||
+    employee.salaries ||
+    [];
 
   return (
     <main className="employee-details-page">

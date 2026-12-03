@@ -138,13 +138,14 @@ module Api
       private
 
       def apply_search(employees)
-        return employees if params[:q].blank?
+        return employees if params[:search].blank?
 
-        search_term = "%#{Employee.sanitize_sql_like(params[:q].strip)}%"
+        search_term = "%#{Employee.sanitize_sql_like(params[:search].strip)}%"
 
         employees.where(
           "employees.first_name ILIKE :query OR " \
           "employees.last_name ILIKE :query OR " \
+          "CONCAT(employees.first_name, ' ', employees.last_name) ILIKE :query OR " \
           "employees.email ILIKE :query OR " \
           "employees.employee_code ILIKE :query",
           query: search_term
