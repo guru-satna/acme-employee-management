@@ -1,11 +1,14 @@
 
 import { useEffect, useState } from "react";
 import "./Dashboard.css";
+import Employees from "./Employees";
 
-function Dashboard() {
+function Dashboard({ onLogout }) {
   const [dashboard, setDashboard] = useState(null);
   const [error, setError] = useState("");
+  const [showEmployees, setShowEmployees] = useState(false);
 
+  // Load dashboard data when the component mounts.
   useEffect(() => {
     async function loadDashboard() {
       try {
@@ -31,6 +34,13 @@ function Dashboard() {
     loadDashboard();
   }, []);
 
+  // Show employee management when requested.
+  if (showEmployees) {
+    return (
+      <Employees onBack={() => setShowEmployees(false)} />
+    );
+  }
+
   if (error) {
     return <p className="dashboard-error">{error}</p>;
   }
@@ -47,21 +57,35 @@ function Dashboard() {
           <p>Employee and salary overview</p>
         </div>
 
-        <button
-          className="logout-button"
-          onClick={() => {
-            localStorage.removeItem("auth_token");
-            window.location.reload();
-          }}
-        >
-          Logout
-        </button>
+        <div>
+          <button onClick={() => setShowEmployees(true)}>
+            Manage Employees
+          </button>
+
+          <button
+            className="logout-button"
+            onClick={onLogout}
+          >
+            Logout
+          </button>
+        </div>
       </header>
 
       <section className="stats-grid">
-        <StatCard title="Total Employees" value={dashboard.employee_count} />
-        <StatCard title="Active Employees" value={dashboard.active_employees} />
-        <StatCard title="Inactive Employees" value={dashboard.inactive_employees} />
+        <StatCard
+          title="Total Employees"
+          value={dashboard.employee_count}
+        />
+
+        <StatCard
+          title="Active Employees"
+          value={dashboard.active_employees}
+        />
+
+        <StatCard
+          title="Inactive Employees"
+          value={dashboard.inactive_employees}
+        />
       </section>
 
       <section className="dashboard-section">
@@ -71,10 +95,12 @@ function Dashboard() {
           {dashboard.salary_summary.map((salary) => (
             <article className="salary-card" key={salary.currency}>
               <h3>{salary.currency}</h3>
+
               <p>Total Annual Salary</p>
               <strong>
                 {Number(salary.total_salary).toLocaleString()}
               </strong>
+
               <p>Average Annual Salary</p>
               <strong>
                 {Number(salary.average_salary).toLocaleString()}
@@ -95,11 +121,14 @@ function Dashboard() {
                 <th>Employees</th>
               </tr>
             </thead>
+
             <tbody>
               {dashboard.department_counts.map((department) => (
                 <tr key={department.department_id}>
                   <td>{department.department}</td>
-                  <td>{department.employee_count.toLocaleString()}</td>
+                  <td>
+                    {department.employee_count.toLocaleString()}
+                  </td>
                 </tr>
               ))}
             </tbody>
