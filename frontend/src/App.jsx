@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import Dashboard from "./Dashboard";
 import "./App.css";
 
 function App() {
@@ -46,13 +47,7 @@ function App() {
   }
 
   if (token) {
-    return (
-      <main className="dashboard-placeholder">
-        <h1>ACME Employee Management</h1>
-        <p>You are successfully logged in.</p>
-        <button onClick={handleLogout}>Logout</button>
-      </main>
-    );
+    return <Dashboard onLogout={handleLogout} />;
   }
 
   return (
